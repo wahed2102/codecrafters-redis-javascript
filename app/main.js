@@ -11,7 +11,7 @@ const server = net.createServer((connection) => {
     if (data.includes("ECHO")) {
       let arr = data.split(" ");
       arr.shift();
-      connection.write(arr.join(" "));
+      connection.write(`+arr.join(" ")`);
     }
   });
 });
