@@ -25,17 +25,47 @@ const server = net.createServer((connection) => {
     } else if (command === "SET") {
       const key = arr[4];
       const value = arr[6];
-      store.set(key, value);
 
-      connection.write(`+OK\r\n`);
+      let expiresAt = null;
+
+      const expiryType = arr[8]?.toUpperCase();
+      const expiryDuration = Number(arr[10]);
+
+      if (expiryType === "EX") {
+        expiresAt = Date.now() + expiryDuration * 1000;
+      } else if (expiryType === "PX") {
+        expiresAt = Date.now() + expiryDuration;
+      }
+
+      store.set(key, {
+        value: value,
+        expiresAt: expiresAt,
+      });
+
+      connection.write("+OK\r\n");
     } else if (command === "GET") {
       const key = arr[4];
-      if (store.has(key)) {
-        const value = store.get(key);
-        connection.write(`$${Buffer.byteLength(value)}\r\n${value}\r\n`);
-      } else {
-        connection.write(`$-1\r\n`);
+
+      const entry = store.get(key);
+
+      // Case 1: Key does not exist
+      if (!entry) {
+        connection.write("$-1\r\n");
+        return;
       }
+
+      // Case 2: Key has expired
+      if (entry.expiresAt !== null && Date.now() >= entry.expiresAt) {
+        store.delete(key);
+
+        connection.write("$-1\r\n");
+        return;
+      }
+
+      // Case 3: Key exists and has not expired
+      const value = entry.value;
+
+      connection.write(`$${Buffer.byteLength(value)}\r\n${value}\r\n`);
     }
   });
 });
