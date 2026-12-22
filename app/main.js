@@ -7,11 +7,19 @@ console.log("Logs from your program will appear here!");
 const server = net.createServer((connection) => {
   // Handle connection
   connection.on("data", (data) => {
-    // connection.write(`+PONG\r\n`);
-    if (data.includes("ECHO")) {
-      let arr = data.split(" ");
-      arr.shift();
-      connection.write(`+arr.join(" ")`);
+    const message = data.toString();
+
+    const arr = message.split("\r\n");
+
+    const command = arr[2].toUpperCase();
+
+    if (command === "PING") {
+      connection.write("+PONG\r\n");
+    } else if (command === "ECHO") {
+      const argument = arr[4];
+      const length = Buffer.byteLength(argument);
+
+      connection.write(`$${length}\r\n${argument}\r\n`);
     }
   });
 });
