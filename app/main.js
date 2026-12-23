@@ -82,6 +82,28 @@ const server = net.createServer((connection) => {
       }
 
       connection.write(`:${list[list_key].length}\r\n`);
+    } else if (command === "LRANGE") {
+      let list_key = arr[4];
+      let start = Number(arr[6]);
+      let end = Number(arr[8]);
+
+      if (
+        list.hasOwnProperty(list_key) &&
+        start <= end &&
+        start < list[list_key]["length"]
+      ) {
+        let count = 0;
+        let string = "";
+        for (let i = start; i <= end && i < list[list_key]["length"]; i++) {
+          let item = list[list_key]["arr"][i];
+          string += `$${Buffer.byteLength(item)}\r\n${item}\r\n`;
+          count++;
+        }
+        string = `*${count}\r\n` + string;
+        connection.write(string);
+      } else {
+        connection.write(`*0\r\n`);
+      }
     }
   });
 });
