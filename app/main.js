@@ -72,7 +72,7 @@ const server = net.createServer((connection) => {
 
       if (!list.hasOwnProperty(list_key)) {
         list[list_key] = {};
-        list[list_key]["length"] = 1;
+        list[list_key]["length"] = 0;
         list[list_key]["arr"] = [];
       }
 
