@@ -3,7 +3,8 @@ const net = require("net");
 // You can use print statements as follows for debugging, they'll be visible when running tests.
 console.log("Logs from your program will appear here!");
 
-let store = new Map();
+const store = new Map();
+const list = {};
 
 // Uncomment the code below to pass the first stage
 const server = net.createServer((connection) => {
@@ -66,6 +67,20 @@ const server = net.createServer((connection) => {
       const value = entry.value;
 
       connection.write(`$${Buffer.byteLength(value)}\r\n${value}\r\n`);
+    } else if (command === "RPUSH") {
+      let list_key = arr[4];
+      let list_value = arr[6];
+
+      if (list.hasOwnProperty(list_key)) {
+        list[list_key].length++;
+        list[list_key]["arr"].push(list_value);
+        connection.write(`:${list[list_key].length}`);
+      } else {
+        list[list_key] = {};
+        list[list_key]["length"] = 1;
+        list[list_key]["arr"] = [list_value];
+        connection.write(`:1`);
+      }
     }
   });
 });
