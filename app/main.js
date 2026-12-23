@@ -69,18 +69,18 @@ const server = net.createServer((connection) => {
       connection.write(`$${Buffer.byteLength(value)}\r\n${value}\r\n`);
     } else if (command === "RPUSH") {
       let list_key = arr[4];
-      let list_value = arr[6];
 
-      if (list.hasOwnProperty(list_key)) {
-        list[list_key].length++;
-        list[list_key]["arr"].push(list_value);
-        connection.write(`:${list[list_key].length}\r\n`);
-      } else {
+      if (!list.hasOwnProperty(list_key)) {
         list[list_key] = {};
         list[list_key]["length"] = 1;
-        list[list_key]["arr"] = [list_value];
-        connection.write(`:1\r\n`);
       }
+
+      for (let i = 6; i < arr.length; i += 2) {
+        list[list_key].length++;
+        list[list_key]["arr"].push(arr[i]);
+      }
+
+      connection.write(`:${list[list_key].length}\r\n`);
     }
   });
 });
