@@ -74,12 +74,12 @@ const server = net.createServer((connection) => {
       if (list.hasOwnProperty(list_key)) {
         list[list_key].length++;
         list[list_key]["arr"].push(list_value);
-        connection.write(`:${list[list_key].length}`);
+        connection.write(`:${list[list_key].length}\r\n`);
       } else {
         list[list_key] = {};
         list[list_key]["length"] = 1;
         list[list_key]["arr"] = [list_value];
-        connection.write(`:1`);
+        connection.write(`:1\r\n`);
       }
     }
   });
