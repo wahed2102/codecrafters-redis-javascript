@@ -209,7 +209,7 @@ function lrange(args) {
 }
 
 function llen(args) {
-  if (args.length < 2) {
+  if (args.length < 1) {
     return wrongArity("LLEN");
   }
 
