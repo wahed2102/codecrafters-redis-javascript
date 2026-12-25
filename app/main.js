@@ -31,6 +31,7 @@ const server = net.createServer((connection) => {
       }
 
       const { command, args, bytesConsumed } = request;
+      console.log(`Command: ${command}`);
 
       // Remove the processed request
       buffer = buffer.subarray(bytesConsumed);

@@ -131,6 +131,36 @@ function rpush(args) {
   return RESP.integer(entry.value.length);
 }
 
+function lpush(args) {
+  if (args.length < 2) {
+    return wrongArity("LPUSH");
+  }
+
+  const [key, ...values] = args;
+
+  let entry = getEntry(key);
+
+  // Create a new list if the key does not exist
+  if (!entry) {
+    setEntry(key, "list", []);
+
+    entry = getEntry(key);
+  }
+
+  // Ensure the key contains a list
+  if (entry.type !== "list") {
+    return wrongType();
+  }
+
+  // Insert each element at the beginning
+  for (const value of values) {
+    entry.value.unshift(Buffer.from(value));
+  }
+
+  // Return the updated length of the list
+  return RESP.integer(entry.value.length);
+}
+
 function lrange(args) {
   if (args.length !== 3) {
     return wrongArity("LRANGE");
@@ -184,6 +214,7 @@ const commands = new Map([
   ["SET", set],
   ["GET", get],
   ["RPUSH", rpush],
+  ["LPUSH", lpush],
   ["LRANGE", lrange],
 ]);
 
