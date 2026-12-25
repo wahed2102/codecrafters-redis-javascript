@@ -236,7 +236,9 @@ function lpop(args) {
     return wrongArity("LPOP");
   }
 
-  const [key] = args;
+  let [key, number_of_elements] = args;
+
+  number_of_elements = number_of_elements ?? 1;
 
   const entry = getEntry(key);
 
@@ -249,9 +251,16 @@ function lpop(args) {
   }
 
   const list = entry.value;
-  const value = list.shift();
+  const length = list.length;
+  const arr_values = [];
 
-  return RESP.bulkString(value);
+  for (let i = 0; i < length && i < number_of_elements; i++) {
+    arr_values.push(list.shift());
+  }
+
+  return number_of_elements === 1
+    ? RESP.bulkString(arr_values)
+    : RESP.array(arr_values);
 }
 
 const commands = new Map([
