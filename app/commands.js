@@ -208,6 +208,29 @@ function lrange(args) {
   return RESP.array(list.slice(start, end + 1));
 }
 
+function llen(args) {
+  if (args.length !== 2) {
+    return wrongArity("LLEN");
+  }
+
+  const [key] = args;
+
+  const entry = getEntry(key);
+
+  if (!entry) {
+    return RESP.integer(0);
+  }
+
+  if (entry.type !== "list") {
+    return wrongType();
+  }
+
+  const list = entry.value;
+  const length = list.length;
+
+  return RESP.integer(length);
+}
+
 const commands = new Map([
   ["PING", ping],
   ["ECHO", echo],
@@ -216,6 +239,7 @@ const commands = new Map([
   ["RPUSH", rpush],
   ["LPUSH", lpush],
   ["LRANGE", lrange],
+  ["LLEN", llen],
 ]);
 
 function executeCommand(command, args) {
