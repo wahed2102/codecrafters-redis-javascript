@@ -231,6 +231,28 @@ function llen(args) {
   return RESP.integer(length);
 }
 
+function lpop(args) {
+  if (args.length < 1) {
+    return wrongArity("LPOP");
+  }
+
+  const [key] = args;
+
+  const entry = getEntry(key);
+
+  if (!entry || entry.length === 0) {
+    return RESP.bulkString(null);
+  }
+
+  if (entry.type !== "list") {
+    return wrongType();
+  }
+
+  const value = list.shift();
+
+  return RESP.bulkString(value);
+}
+
 const commands = new Map([
   ["PING", ping],
   ["ECHO", echo],
@@ -240,6 +262,7 @@ const commands = new Map([
   ["LPUSH", lpush],
   ["LRANGE", lrange],
   ["LLEN", llen],
+  ["LPOP", lpop],
 ]);
 
 function executeCommand(command, args) {
