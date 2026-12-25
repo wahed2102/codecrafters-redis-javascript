@@ -248,6 +248,7 @@ function lpop(args) {
     return wrongType();
   }
 
+  const list = entry.value;
   const value = list.shift();
 
   return RESP.bulkString(value);
