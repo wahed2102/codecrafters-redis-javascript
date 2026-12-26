@@ -25,7 +25,43 @@ function compareStreamIds(first, second) {
 }
 
 // NEW FUNCTION
+function generateAutomaticId(lastId = null) {
+  const currentMs = BigInt(Date.now());
+
+  // New stream or current timestamp is greater
+  if (!lastId || currentMs > lastId.ms) {
+    return {
+      ms: currentMs,
+      seq: currentMs === 0n ? 1n : 0n,
+    };
+  }
+
+  // Same timestamp or system clock moved backwards
+  if (lastId.seq < MAX_UINT64) {
+    return {
+      ms: lastId.ms,
+      seq: lastId.seq + 1n,
+    };
+  }
+
+  // Handle sequence overflow
+  if (lastId.ms < MAX_UINT64) {
+    return {
+      ms: lastId.ms + 1n,
+      seq: 0n,
+    };
+  }
+
+  // Maximum possible stream ID reached
+  return null;
+}
+
 function generateStreamId(id, lastId = null) {
+  // NEW: Fully auto-generated ID
+  if (id === "*") {
+    return generateAutomaticId(lastId);
+  }
+
   // Explicit ID: 1000-5
   if (!id.endsWith("-*")) {
     return parseStreamId(id);
