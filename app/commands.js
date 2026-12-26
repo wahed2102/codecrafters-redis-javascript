@@ -288,6 +288,37 @@ function type(args) {
   return RESP.simpleString(entry.type);
 }
 
+function xadd(args) {
+  if (args.length < 4 || args.length % 2 !== 0) {
+    return wrongArity("XADD");
+  }
+
+  const [key, idArg, ...fields] = args;
+
+  const id = idArg.toString();
+
+  let entry = getEntry(key);
+
+  if (!entry) {
+    setEntry(key, "stream", []);
+
+    entry = getEntry(key);
+  }
+
+  if (entry.type !== "stream") {
+    return wrongType();
+  }
+
+  const streamEntry = {
+    id,
+    fields: fields.map((field) => Buffer.from(field)),
+  };
+
+  entry.value.push(streamEntry);
+
+  return RESP.bulkString(id);
+}
+
 async function blpop(args, context = {}) {
   if (args.length < 2) {
     return wrongArity("BLPOP");
@@ -344,6 +375,7 @@ const commands = new Map([
   ["LPOP", lpop],
   ["BLPOP", blpop],
   ["TYPE", type],
+  ["XADD", xadd],
 ]);
 
 function executeCommand(command, args, context = {}) {
