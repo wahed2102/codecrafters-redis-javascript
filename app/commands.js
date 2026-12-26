@@ -272,6 +272,22 @@ function lpop(args) {
     : RESP.array(arr_values);
 }
 
+function type(args) {
+  if (args.length !== 1) {
+    return wrongArity("TYPE");
+  }
+
+  const [key] = args;
+
+  const entry = getEntry(key);
+
+  if (!entry) {
+    return RESP.simpleString("none");
+  }
+
+  return RESP.simpleString(entry.type);
+}
+
 async function blpop(args, context = {}) {
   if (args.length < 2) {
     return wrongArity("BLPOP");
@@ -327,6 +343,7 @@ const commands = new Map([
   ["LLEN", llen],
   ["LPOP", lpop],
   ["BLPOP", blpop],
+  ["TYPE", type],
 ]);
 
 function executeCommand(command, args, context = {}) {
