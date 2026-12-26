@@ -5,6 +5,7 @@ const {
   waitForElement,
   notifyWaitingClients,
 } = require("./blocking");
+const { parseStreamId, compareStreamIds } = require("./stream");
 
 function wrongArity(command) {
   return RESP.error(
@@ -299,24 +300,56 @@ function xadd(args) {
 
   let entry = getEntry(key);
 
+  // Validate the existing data type
+  if (entry && entry.type !== "stream") {
+    return wrongType();
+  }
+
+  // Rule 1: Validate ID format and integer range
+  const parsedId = parseStreamId(id);
+
+  if (!parsedId) {
+    return RESP.error(
+      "ERR Invalid stream ID specified as stream command argument",
+    );
+  }
+
+  // Rule 2: ID must be greater than 0-0
+  if (parsedId.ms === 0n && parsedId.seq === 0n) {
+    return RESP.error("ERR The ID specified in XADD must be greater than 0-0");
+  }
+
+  // Rule 3: ID must be greater than the last entry's ID
+  if (entry && entry.value.length > 0) {
+    const lastEntry = entry.value.at(-1);
+
+    const lastId = parseStreamId(lastEntry.id);
+
+    if (compareStreamIds(parsedId, lastId) <= 0) {
+      return RESP.error(
+        "ERR The ID specified in XADD is equal or smaller than the target stream top item",
+      );
+    }
+  }
+
+  // Create the stream only after validation succeeds
   if (!entry) {
     setEntry(key, "stream", []);
 
     entry = getEntry(key);
   }
 
-  if (entry.type !== "stream") {
-    return wrongType();
-  }
+  // Normalize the ID
+  const normalizedId = `${parsedId.ms}-${parsedId.seq}`;
 
   const streamEntry = {
-    id,
+    id: normalizedId,
     fields: fields.map((field) => Buffer.from(field)),
   };
 
   entry.value.push(streamEntry);
 
-  return RESP.bulkString(id);
+  return RESP.bulkString(normalizedId);
 }
 
 async function blpop(args, context = {}) {
