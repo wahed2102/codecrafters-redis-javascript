@@ -24,7 +24,43 @@ function compareStreamIds(first, second) {
   return 0;
 }
 
+// NEW FUNCTION
+function generateStreamId(id, lastId = null) {
+  // Explicit ID: 1000-5
+  if (!id.endsWith("-*")) {
+    return parseStreamId(id);
+  }
+
+  // Partially auto-generated ID: 1000-*
+  const msPart = id.slice(0, -2);
+
+  if (!/^\d+$/.test(msPart)) {
+    return null;
+  }
+
+  const ms = BigInt(msPart);
+
+  if (ms > MAX_UINT64) {
+    return null;
+  }
+
+  let seq = 0n;
+
+  if (lastId && ms === lastId.ms) {
+    seq = lastId.seq + 1n;
+  } else if (ms === 0n) {
+    seq = 1n;
+  }
+
+  if (seq > MAX_UINT64) {
+    return null;
+  }
+
+  return { ms, seq };
+}
+
 module.exports = {
   parseStreamId,
   compareStreamIds,
+  generateStreamId,
 };

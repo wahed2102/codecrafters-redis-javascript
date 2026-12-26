@@ -5,7 +5,11 @@ const {
   waitForElement,
   notifyWaitingClients,
 } = require("./blocking");
-const { parseStreamId, compareStreamIds } = require("./stream");
+const {
+  parseStreamId,
+  compareStreamIds,
+  generateStreamId,
+} = require("./stream");
 
 function wrongArity(command) {
   return RESP.error(
@@ -305,8 +309,13 @@ function xadd(args) {
     return wrongType();
   }
 
-  // Rule 1: Validate ID format and integer range
-  const parsedId = parseStreamId(id);
+  // Retrieve the last stream ID
+  const lastEntry = entry?.value.at(-1);
+
+  const lastId = lastEntry ? parseStreamId(lastEntry.id) : null;
+
+  // Parse or automatically generate the ID
+  const parsedId = generateStreamId(id, lastId);
 
   if (!parsedId) {
     return RESP.error(
@@ -314,32 +323,26 @@ function xadd(args) {
     );
   }
 
-  // Rule 2: ID must be greater than 0-0
+  // Reject 0-0
   if (parsedId.ms === 0n && parsedId.seq === 0n) {
     return RESP.error("ERR The ID specified in XADD must be greater than 0-0");
   }
 
-  // Rule 3: ID must be greater than the last entry's ID
-  if (entry && entry.value.length > 0) {
-    const lastEntry = entry.value.at(-1);
-
-    const lastId = parseStreamId(lastEntry.id);
-
-    if (compareStreamIds(parsedId, lastId) <= 0) {
-      return RESP.error(
-        "ERR The ID specified in XADD is equal or smaller than the target stream top item",
-      );
-    }
+  // Validate ID ordering
+  if (lastId && compareStreamIds(parsedId, lastId) <= 0) {
+    return RESP.error(
+      "ERR The ID specified in XADD is equal or smaller than the target stream top item",
+    );
   }
 
-  // Create the stream only after validation succeeds
+  // Create the stream only after validation
   if (!entry) {
     setEntry(key, "stream", []);
 
     entry = getEntry(key);
   }
 
-  // Normalize the ID
+  // Convert the resolved ID into a string
   const normalizedId = `${parsedId.ms}-${parsedId.seq}`;
 
   const streamEntry = {
