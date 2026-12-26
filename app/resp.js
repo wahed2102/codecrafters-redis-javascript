@@ -28,6 +28,10 @@ const RESP = {
     ]);
   },
 
+  nullArray() {
+    return "*-1\r\n";
+  },
+
   error(message) {
     return `-${message}\r\n`;
   },

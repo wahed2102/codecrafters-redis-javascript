@@ -1,5 +1,10 @@
 const { RESP } = require("./resp.js");
 const { getEntry, setEntry } = require("./store.js");
+const {
+  popAvailable,
+  waitForElement,
+  notifyWaitingClients,
+} = require("./blocking");
 
 function wrongArity(command) {
   return RESP.error(
@@ -128,7 +133,11 @@ function rpush(args) {
     entry.value.push(Buffer.from(value));
   }
 
-  return RESP.integer(entry.value.length);
+  const length = entry.value.length;
+
+  notifyWaitingClients();
+
+  return RESP.integer(length);
 }
 
 function lpush(args) {
@@ -263,6 +272,50 @@ function lpop(args) {
     : RESP.array(arr_values);
 }
 
+async function blpop(args, context = {}) {
+  if (args.length < 2) {
+    return wrongArity("BLPOP");
+  }
+
+  const keys = args.slice(0, -1);
+  const timeoutArg = args.at(-1).toString();
+
+  const timeout = Number(timeoutArg);
+
+  if (timeoutArg.trim() === "" || !Number.isFinite(timeout)) {
+    return RESP.error("ERR timeout is not a float or out of range");
+  }
+
+  if (timeout < 0) {
+    return RESP.error("ERR timeout is negative");
+  }
+
+  if (timeout * 1000 > 2147483647) {
+    return RESP.error("ERR timeout exceeds supported timer range");
+  }
+
+  // Case 1: An element is already available
+  let result = popAvailable(keys);
+
+  // Case 2: No element is available
+  if (result === null) {
+    result = await waitForElement(keys, timeout, context.signal);
+  }
+
+  // Case 3: Timeout or disconnected client
+  if (result === null) {
+    return RESP.nullArray();
+  }
+
+  // Case 4: Incorrect data type
+  if (result.wrongType) {
+    return wrongType();
+  }
+
+  // Case 5: Successfully removed an element
+  return RESP.array([result.key, result.value]);
+}
+
 const commands = new Map([
   ["PING", ping],
   ["ECHO", echo],
@@ -273,16 +326,17 @@ const commands = new Map([
   ["LRANGE", lrange],
   ["LLEN", llen],
   ["LPOP", lpop],
+  ["BLPOP", blpop],
 ]);
 
-function executeCommand(command, args) {
+function executeCommand(command, args, context = {}) {
   const handler = commands.get(command);
 
   if (!handler) {
     return RESP.error("ERR unknown command");
   }
 
-  return handler(args);
+  return handler(args, context);
 }
 
 module.exports = {
